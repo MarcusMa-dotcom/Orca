@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orca GPIO Controller</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --off: #475569;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .logo-container {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid var(--accent);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            margin-bottom: 1rem;
+            background-color: var(--card-bg);
+        }
+
+        .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin: 0;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            width: 90%;
+            max-width: 1200px;
+            padding-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .panel-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--bg-color);
+            color: var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 1rem;
+        }
+
+        /* GPI Styles */
+        .gpi-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .gpi-card.active {
+            border-color: var(--success);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+        }
+
+        .led {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: var(--off);
+            margin-bottom: 0.5rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .gpi-card.active .led {
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* GPO Styles */
+        .gpo-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+            margin-bottom: 0.5rem;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--off);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--accent);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(24px);
+        }
+
+        .pin-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: bold;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: var(--bg-color);
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo-container">
+            <img src="/static/orca.png" alt="Orca Logo">
+        </div>
+        <h1>Orca GPIO Control</h1>
+    </header>
+
+    <div class="container">
+        <!-- Input Section -->
+        <div class="panel">
+            <div class="panel-header">
+                GPI (Inputs)
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">Read-only</span>
+            </div>
+            <div class="grid" id="gpi-grid">
+                <!-- GPI items will be injected here -->
+            </div>
+        </div>
+
+        <!-- Output Section -->
+        <div class="panel">
+            <div class="panel-header">
+                GPO (Outputs)
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">Click to toggle</span>
+            </div>
+            <div class="grid" id="gpo-grid">
+                <!-- GPO items will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State tracking to avoid re-rendering entire DOM if not needed
+        // For simplicity in this version, we will just update the elements
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/gpio');
+                const data = await response.json();
+                renderGPI(data.gpi);
+                renderGPO(data.gpo);
+            } catch (error) {
+                console.error('Error fetching GPIO status:', error);
+            }
+        }
+
+        function renderGPI(pins) {
+            const container = document.getElementById('gpi-grid');
+
+            // Initial render if empty
+            if (container.children.length === 0) {
+                pins.forEach(pin => {
+                    const el = document.createElement('div');
+                    el.className = `gpi-card`;
+                    el.id = `gpi-${pin.pin}`;
+                    el.innerHTML = `
+                        <div class="led"></div>
+                        <span class="pin-label">Pin ${pin.physical} <span style="font-weight:normal; font-size: 0.7em">(BCM ${pin.pin})</span></span>
+                        <span class="status-badge">LOW</span>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+
+            // Update state
+            pins.forEach(pin => {
+                const el = document.getElementById(`gpi-${pin.pin}`);
+                if (el) {
+                    const isActive = pin.val === 1;
+                    if (isActive) el.classList.add('active');
+                    else el.classList.remove('active');
+
+                    const badge = el.querySelector('.status-badge');
+                    badge.innerText = isActive ? 'HIGH' : 'LOW';
+                }
+            });
+        }
+
+        function renderGPO(pins) {
+            const container = document.getElementById('gpo-grid');
+
+            // Initial render
+            if (container.children.length === 0) {
+                pins.forEach(pin => {
+                    const el = document.createElement('div');
+                    el.className = 'gpo-card';
+                    el.innerHTML = `
+                        <label class="switch">
+                            <input type="checkbox" id="gpo-check-${pin.pin}" onchange="togglePin(${pin.pin}, this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="pin-label">Pin ${pin.physical} <span style="font-weight:normal; font-size: 0.7em">(BCM ${pin.pin})</span></span>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+
+            // Update state (only if not currently being interacted with? 
+            // Ideally we want to sync, but if user is clicking we don't want to revert immediately.
+            // For now, simple update)
+            pins.forEach(pin => {
+                const checkbox = document.getElementById(`gpo-check-${pin.pin}`);
+                if (checkbox) {
+                    // Only update if we are not the ones who just clicked it? 
+                    // Or trust the server state. Server state is truth.
+                    // To prevent jitter, maybe check if it matches expectation?
+                    // For a simple poller, just setting it is fine.
+                    // Note: If user clicks, it sends req. poll comes 1s later. 
+                    // If req takes >1s, poll might revert it temporarily.
+                    // We'll trust the server.
+                    checkbox.checked = (pin.val === 1);
+                }
+            });
+        }
+
+        async function togglePin(pin, isChecked) {
+            const newState = isChecked ? 1 : 0;
+            try {
+                const response = await fetch(`/api/gpio/${pin}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ state: newState })
+                });
+                const result = await response.json();
+                if (!result.success) {
+                    console.error("Failed to toggle pin", result);
+                    // Revert UI if failed
+                    document.getElementById(`gpo-check-${pin}`).checked = !isChecked;
+                } else {
+                    // Update immediate success
+                    console.log(`Pin ${pin} set to ${newState}`);
+                }
+            } catch (e) {
+                console.error(e);
+                document.getElementById(`gpo-check-${pin}`).checked = !isChecked;
+            }
+        }
+
+        // Poll every 1 second
+        setInterval(fetchStatus, 1000);
+        // Initial fetch
+        fetchStatus();
+
+    </script>
+</body>
+
+</html>
