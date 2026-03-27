@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orca GPIO Controller</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --off: #475569;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .logo-container {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid var(--accent);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            margin-bottom: 1rem;
+            background-color: var(--card-bg);
+        }
+
+        .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin: 0;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Nav Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            width: 90%;
+            max-width: 1200px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        /* Main Container */
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            padding-bottom: 2rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .view-section {
+            display: grid;
+            gap: 2rem;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        #dashboard-view {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        @media (max-width: 768px) {
+            #dashboard-view {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Settings View */
+        #settings-view {
+            grid-template-columns: 1fr;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .panel-header {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--bg-color);
+            color: var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Grid & Cards (Existing) */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 1rem;
+        }
+
+        .gpi-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .gpi-card.active {
+            border-color: var(--success);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+        }
+
+        .led {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: var(--off);
+            margin-bottom: 0.5rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .gpi-card.active .led {
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success), inset 0 -2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .gpo-card {
+            background-color: var(--bg-color);
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 26px;
+            margin-bottom: 0.5rem;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--off);
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--accent);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(24px);
+        }
+
+        .pin-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: bold;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: var(--bg-color);
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Settings Forms */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--text-secondary);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        /* Notification Toast */
+        #notification-toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            font-size: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--text-secondary);
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+
+        #notification-toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+
+        #notification-toast.success {
+            background-color: var(--card-bg);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        #notification-toast.error {
+            background-color: var(--card-bg);
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Notification Container -->
+    <div id="notification-toast">Message</div>
+
+    <header>
+        <div class="logo-container">
+            <img src="/static/orca.png" alt="Orca Logo">
+        </div>
+        <h1>Orca GPIO Control</h1>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('dashboard')">Dashboard</button>
+        <button class="tab-btn" onclick="switchTab('gyro')">Gyroskop</button>
+        <button class="tab-btn" onclick="switchTab('settings')">Settings</button>
+        <button class="tab-btn" onclick="switchTab('legal')">Legal</button>
+    </div>
+
+    <div class="container">
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="view-section">
+            <!-- Input Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    GPI (Inputs)
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Read-only</span>
+                </div>
+                <div class="grid" id="gpi-grid"></div>
+            </div>
+
+            <!-- Output Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    GPO (Outputs)
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">Click to toggle</span>
+                </div>
+                <div class="grid" id="gpo-grid"></div>
+            </div>
+        </div>
+
+        <!-- Gyroscope View -->
+        <div id="gyro-view" class="view-section hidden">
+            <div class="panel">
+                <div class="panel-header">Rotation (Degrees/s)</div>
+                <div class="grid" style="grid-template-columns: repeat(3, 1fr); text-align: center;">
+                    <div class="gpi-card">
+                        <span class="pin-label">X</span>
+                        <h2 id="rot-x" style="margin: 0.5rem 0; color: var(--accent);">0.00</h2>
+                    </div>
+                    <div class="gpi-card">
+                        <span class="pin-label">Y</span>
+                        <h2 id="rot-y" style="margin: 0.5rem 0; color: var(--accent);">0.00</h2>
+                    </div>
+                    <div class="gpi-card">
+                        <span class="pin-label">Z</span>
+                        <h2 id="rot-z" style="margin: 0.5rem 0; color: var(--accent);">0.00</h2>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">Acceleration (g)</div>
+                <div class="grid" style="grid-template-columns: repeat(3, 1fr); text-align: center;">
+                    <div class="gpi-card">
+                        <span class="pin-label">X</span>
+                        <h2 id="acc-x" style="margin: 0.5rem 0; color: var(--success);">0.00</h2>
+                    </div>
+                    <div class="gpi-card">
+                        <span class="pin-label">Y</span>
+                        <h2 id="acc-y" style="margin: 0.5rem 0; color: var(--success);">0.00</h2>
+                    </div>
+                    <div class="gpi-card">
+                        <span class="pin-label">Z</span>
+                        <h2 id="acc-z" style="margin: 0.5rem 0; color: var(--success);">0.00</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings View -->
+        <div id="settings-view" class="view-section hidden">
+            <!-- Network Settings -->
+            <div class="panel">
+                <div class="panel-header">Network Configuration</div>
+                <div class="form-group">
+                    <label class="form-label">Mode</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="net_mode" value="dhcp" onchange="toggleNetworkFields()" checked>
+                            DHCP
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="net_mode" value="static" onchange="toggleNetworkFields()"> Static
+                            IP
+                        </label>
+                    </div>
+                </div>
+
+                <div id="static-fields">
+                    <div class="form-group">
+                        <label class="form-label">IP Address</label>
+                        <input type="text" id="ip-addr" placeholder="192.168.1.100">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subnet Mask</label>
+                        <input type="text" id="subnet" placeholder="255.255.255.0" value="255.255.255.0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Gateway</label>
+                        <input type="text" id="gateway" placeholder="192.168.1.1">
+                    </div>
+                </div>
+
+                <button class="btn btn-block" onclick="saveNetworkRequest()">Save Network Settings</button>
+            </div>
+
+            <!-- Demo Mode Settings -->
+            <div class="panel">
+                <div class="panel-header">Developer Mode</div>
+                <div class="form-group">
+                    <label class="switch" style="vertical-align: middle;">
+                        <input type="checkbox" id="demo-mode-toggle" onchange="toggleDemoMode(this.checked)">
+                        <span class="slider"></span>
+                    </label>
+                    <span style="margin-left: 10px;">Enable Manual Control (Inputs & Outputs)</span>
+                </div>
+            </div>
+
+            <!-- System Power -->
+            <div class="panel">
+                <div class="panel-header" style="color: var(--danger);">System Power</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    Restart the Raspberry Pi system. This will interrupt all services.
+                </p>
+                <button class="btn btn-danger btn-block" onclick="rebootRequest()">Reboot Raspberry Pi</button>
+            </div>
+        </div>
+
+        <!-- Legal View -->
+        <div id="legal-view" class="view-section hidden">
+            <div class="panel">
+                <div class="panel-header">Disclaimer</div>
+                <p style="color: var(--text-secondary); line-height: 1.6;">
+                    <strong>Nutzung auf eigenes Risiko:</strong><br>
+                    Diese Software wurde mit größter Sorgfalt erstellt. Dennoch wird keine Haftung für Schäden an
+                    Hardware (z.B. Raspberry Pi, Sensoren) oder Software übernommen, die durch die Nutzung dieser
+                    Anwendung entstehen könnten. Bitte überprüfen Sie alle Verbindungen und Einstellungen sorgfältig.
+                </p>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">License</div>
+                <pre
+                    style="color: var(--text-secondary); background: #0002; padding: 1rem; border-radius: 6px; overflow-x: auto; font-family: monospace; font-size: 0.85rem;">
+MIT License
+
+Copyright (c) 2026 Marcus Mathy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+                </pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pollInterval;
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(view => view.classList.add('hidden'));
+
+            if (tab === 'dashboard') {
+                document.getElementById('dashboard-view').classList.remove('hidden');
+                document.querySelector('button[onclick="switchTab(\'dashboard\')"]').classList.add('active');
+                if (!pollInterval) {
+                    pollData();
+                    pollInterval = setInterval(pollData, 1000);
+                }
+            } else if (tab === 'gyro') {
+                document.getElementById('gyro-view').classList.remove('hidden');
+                document.querySelector('button[onclick="switchTab(\'gyro\')"]').classList.add('active');
+                if (!pollInterval) {
+                    pollData();
+                    pollInterval = setInterval(pollData, 1000);
+                }
+            } else if (tab === 'settings') {
+                document.getElementById('settings-view').classList.remove('hidden');
+                document.querySelector('button[onclick="switchTab(\'settings\')"]').classList.add('active');
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+                loadNetworkSettings();
+            } else if (tab === 'legal') {
+                document.getElementById('legal-view').classList.remove('hidden');
+                document.querySelector('button[onclick="switchTab(\'legal\')"]').classList.add('active');
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+            }
+        }
+
+        function pollData() {
+            // We can poll both or check which tab is active
+            if (!document.getElementById('dashboard-view').classList.contains('hidden')) {
+                fetchStatus();
+            }
+            if (!document.getElementById('gyro-view').classList.contains('hidden')) {
+                fetchGyro();
+            }
+        }
+
+        // --- Dashboard Logic ---
+
+        async function fetchGyro() {
+            try {
+                const response = await fetch('/api/gyro');
+                const data = await response.json();
+
+                document.getElementById('rot-x').innerText = data.rotation.x;
+                document.getElementById('rot-y').innerText = data.rotation.y;
+                document.getElementById('rot-z').innerText = data.rotation.z;
+
+                document.getElementById('acc-x').innerText = data.acceleration.x;
+                document.getElementById('acc-y').innerText = data.acceleration.y;
+                document.getElementById('acc-z').innerText = data.acceleration.z;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/gpio');
+                const data = await response.json();
+                renderGPI(data.gpi, data.demo_mode);
+                renderGPO(data.gpo, data.demo_mode);
+            } catch (error) {
+                console.error('Error fetching GPIO status:', error);
+            }
+        }
+
+        function renderGPI(pins, demoMode) {
+            const container = document.getElementById('gpi-grid');
+            if (container.children.length === 0) {
+                pins.forEach(pin => {
+                    const el = document.createElement('div');
+                    el.className = `gpo-card`; // Use same card style as outputs
+                    el.id = `gpi-${pin.pin}`;
+
+                    // Use Switch Markup
+                    // Note: We use 'onchange' to handle toggles, but for Input mode (non-demo) it should be inactive.
+                    // effectively read-only. We handle this by disabling the input unless demoMode is true
+                    // BUT: 'disabled' checkboxes don't trigger events.
+                    // So we keep it enabled but override clicks? Or just use 'disabled' and remove it in demo mode.
+
+                    el.innerHTML = `
+                         <label class="switch">
+                            <input type="checkbox" id="gpi-check-${pin.pin}" onchange="toggleGPI(${pin.pin}, this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="pin-label">Pin ${pin.physical} <span style="font-weight:normal; font-size: 0.7em">(BCM ${pin.pin})</span></span>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+            pins.forEach(pin => {
+                const containerEl = document.getElementById(`gpi-${pin.pin}`);
+                const checkbox = document.getElementById(`gpi-check-${pin.pin}`);
+
+                if (checkbox) {
+                    // Update Checked State
+                    checkbox.checked = (pin.val === 1);
+
+                    // Update Disabled State based on Demo Mode
+                    // If Demo Mode is OFF, it is READ ONLY (disabled).
+                    // If Demo Mode is ON, it is INTERACTIVE (enabled).
+                    checkbox.disabled = !demoMode;
+
+                    // Visual cues
+                    containerEl.style.opacity = demoMode ? "1" : "0.8"; // Slight fade if read-only? specific preference?
+                    // "gestalte die inputs so wie die outputs" implies exact visual match.
+                    // A disabled slider usually looks greyer.
+
+                    // If the user wants to toggle it in demo mode, 'toggleGPI' needs to exist.
+                }
+            });
+        }
+
+        async function toggleGPI(pin, isChecked) {
+            // This is called by the switch onchange
+            // Only needs to work if Demo Mode is on, which is enforced by 'disabled' attribute.
+
+            const newState = isChecked ? 1 : 0;
+            try {
+                // We reuse the same endpoint. API checks for Demo Mode eligibility.
+                const response = await fetch(`/api/gpio/${pin}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: newState })
+                });
+                if (!response.ok) {
+                    // Revert UI
+                    document.getElementById(`gpi-check-${pin}`).checked = !isChecked;
+                }
+            } catch (e) {
+                console.error(e);
+                document.getElementById(`gpi-check-${pin}`).checked = !isChecked;
+            }
+        }
+
+        function renderGPO(pins, demoMode) {
+            const container = document.getElementById('gpo-grid');
+            if (container.children.length === 0) {
+                pins.forEach(pin => {
+                    const el = document.createElement('div');
+                    el.className = 'gpo-card';
+                    el.innerHTML = `
+                        <label class="switch">
+                            <input type="checkbox" id="gpo-check-${pin.pin}" onchange="togglePin(${pin.pin}, this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                        <span class="pin-label">Pin ${pin.physical} <span style="font-weight:normal; font-size: 0.7em">(BCM ${pin.pin})</span></span>
+                    `;
+                    container.appendChild(el);
+                });
+            }
+            pins.forEach(pin => {
+                const checkbox = document.getElementById(`gpo-check-${pin.pin}`);
+                const containerEl = checkbox.closest('.gpo-card');
+
+                if (checkbox) {
+                    checkbox.checked = (pin.val === 1);
+                    // Disable GPO if NOT in Developer/Demo Mode
+                    checkbox.disabled = !demoMode;
+                    // Visual cue (consistent with GPI)
+                    containerEl.style.opacity = demoMode ? "1" : "0.7";
+                }
+            });
+        }
+
+        async function togglePin(pin, isChecked) {
+            const newState = isChecked ? 1 : 0;
+            try {
+                await fetch(`/api/gpio/${pin}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state: newState })
+                });
+            } catch (e) {
+                console.error(e);
+                document.getElementById(`gpo-check-${pin}`).checked = !isChecked;
+            }
+        }
+
+        // --- Settings Logic ---
+
+        function toggleNetworkFields() {
+            const isDhcp = document.querySelector('input[name="net_mode"]:checked').value === 'dhcp';
+            document.getElementById('ip-addr').disabled = isDhcp;
+            document.getElementById('subnet').disabled = isDhcp;
+            document.getElementById('gateway').disabled = isDhcp;
+        }
+
+        async function loadNetworkSettings() {
+            try {
+                const res = await fetch('/api/system/network');
+                const config = await res.json();
+
+                // Set Radio
+                const radios = document.getElementsByName('net_mode');
+                for (const r of radios) {
+                    if (r.value === config.mode) r.checked = true;
+                }
+
+                // Set Fields
+                document.getElementById('ip-addr').value = config.ip || '';
+                document.getElementById('subnet').value = config.mask || '';
+                document.getElementById('gateway').value = config.gateway || '';
+
+                toggleNetworkFields();
+            } catch (e) {
+                console.error("Failed to load settings", e);
+            }
+        }
+
+        async function toggleDemoMode(enabled) {
+            try {
+                // Get current config first
+                const res = await fetch('/api/system/network');
+                let config = await res.json();
+
+                config.demo_mode = enabled;
+
+                await fetch('/api/system/network', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+
+                // Trigger immediate update
+                fetchStatus();
+            } catch (e) {
+                console.error("Failed to toggle demo mode", e);
+            }
+        }
+
+        async function saveNetworkRequest() {
+            const mode = document.querySelector('input[name="net_mode"]:checked').value;
+            const config = {
+                mode: mode,
+                ip: document.getElementById('ip-addr').value,
+                mask: document.getElementById('subnet').value,
+                gateway: document.getElementById('gateway').value
+            };
+
+            try {
+                const res = await fetch('/api/system/network', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                const result = await res.json();
+                if (result.success) {
+                    showNotification("Settings saved successfully!", "success");
+                } else {
+                    showNotification("Error saving settings.", "error");
+                }
+            } catch (e) {
+                showNotification("Request failed.", "error");
+            }
+        }
+
+        async function rebootRequest() {
+            if (!confirm("Are you sure you want to reboot the system?")) return;
+
+            try {
+                const res = await fetch('/api/system/reboot', { method: 'POST' });
+                const result = await res.json();
+                if (result.success) {
+                    showNotification("Reboot initiated. System restarting...", "success");
+                } else {
+                    showNotification("Error: " + result.error, "error");
+                }
+            } catch (e) {
+                showNotification("Reboot request failed.", "error");
+            }
+        }
+
+        function showNotification(message, type, duration = 4000) {
+            const toast = document.getElementById("notification-toast");
+            toast.className = "show"; // Reset class
+            if (type) toast.classList.add(type);
+            toast.innerText = message;
+
+            // Clear previous timeout if exists
+            if (toast.timeoutId) clearTimeout(toast.timeoutId);
+
+            // Hide after custom duration (default 4 seconds)
+            toast.timeoutId = setTimeout(function () {
+                toast.className = toast.className.replace("show", "");
+            }, duration);
+        }
+
+        // Init
+        switchTab('dashboard');
+
+    </script>
+</body>
+
+</html>

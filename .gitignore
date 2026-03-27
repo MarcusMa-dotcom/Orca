@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+venv/
+.env
+network_config.json
+dhcpcd.conf.mock
+verify_api.py
+verify_network.py
