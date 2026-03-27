@@ -63,5 +63,58 @@ In den Einstellungen kann die Netzwerkverbindung konfiguriert werden. Die Änder
 | SDA | Pin 3 (GPIO 2) |
 | SCL | Pin 5 (GPIO 3) |
 
+## REST-API Schnittstelle
+
+Die Applikation stellt eine JSON-basierte API zur Verfügung, die für Integrationen genutzt werden kann.
+
+### GPIO Status abfragen
+**`GET /api/gpio`**
+Gibt den aktuellen Status aller konfigurierten Pins zurück.
+- **Response:**
+  ```json
+  {
+    "demo_mode": false,
+    "gpi": [{"pin": 21, "physical": 40, "val": 0}, ...],
+    "gpo": [{"pin": 10, "physical": 19, "val": 1}, ...]
+  }
+  ```
+
+### Pin schalten
+**`POST /api/gpio/<bcm_pin>`**
+Schaltet einen GPO-Pin (oder simuliert einen GPI-Pin im Developer Mode).
+- **Payload:** `{"state": 0|1}`
+- **Response:** `{"success": true, "pin": 10, "new_state": 1}`
+
+### Gyroskop-Daten
+**`GET /api/gyro`**
+Gibt die aktuellen Werte (Rotation und Beschleunigung) zurück.
+- **Response:**
+  ```json
+  {
+    "acceleration": {"x": 0.1, "y": -0.2, "z": 1.0},
+    "rotation": {"x": 1.5, "y": 0.0, "z": -0.5}
+  }
+  ```
+
+### Netzwerk-Einstellungen
+**`GET /api/system/network`**
+Gibt die aktuelle Konfiguration zurück.
+
+**`POST /api/system/network`**
+Setzt neue Netzwerk-Einstellungen und wendet diese an.
+- **Payload:**
+  ```json
+  {
+    "mode": "static",
+    "ip": "192.168.1.50",
+    "mask": "255.255.255.0",
+    "gateway": "192.168.1.1"
+  }
+  ```
+
+### System Reboot
+**`POST /api/system/reboot`**
+Triggert einen sofortigen Neustart des Raspberry Pi (`sudo reboot`).
+
 ---
 © 2026 Marcus Mathy
