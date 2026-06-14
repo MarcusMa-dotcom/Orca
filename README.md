@@ -39,7 +39,7 @@ In den Einstellungen kann die Netzwerkverbindung konfiguriert werden. Die Änder
 ### Schritte
 1. Repository klonen:
    ```bash
-   git clone https://gitlab.mcsteam.net/mmathy/orca.git
+   git clone https://github.com/MarcusMa-dotcom/Orca.git
    cd orca
    ```
 
